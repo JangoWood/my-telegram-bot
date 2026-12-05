@@ -22,6 +22,9 @@ def parse_combo_details(text: str) -> dict:
             raw_name = line.split("использует комбинацию", 1)[1].strip()
             raw_name = raw_name.strip("*").strip()
 
+            # Отбрасываем цель приёма: всё после " на "
+            raw_name = re.split(r"\s+на\s+", raw_name, maxsplit=1)[0].strip()
+
             cost = ""
             cost_match = re.search(r"\s*(\([^()]*\))\s*$", raw_name)
 
@@ -111,6 +114,7 @@ def update_combo_history(history: dict, text: str) -> None:
 
 
 
+
 def format_combo_history(
     history: dict,
     turn: int,
@@ -142,6 +146,11 @@ def format_combo_history(
                 f"<b>{escape(clan_emoji + player)}</b>"
             )
 
+            if not combos:
+                continue
+
+            combo_lines = []
+
             for combo_name, details in combos.items():
                 cost = details["cost"]
                 used = details["used"]
@@ -152,13 +161,17 @@ def format_combo_history(
                     escape(cost) if cost else "",
                     f"({used}/{maximum})",
                 ]
-                description = " ".join(
-                    part for part in parts if part
+
+                combo_lines.append(
+                    " ".join(part for part in parts if part)
                 )
 
-                lines.append(
-                    f"<blockquote>{description}</blockquote>"
-                )
+            lines.append(
+                "<blockquote expandable>"
+                + "\n".join(combo_lines)
+                + "</blockquote>"
+            )
 
     return "\n".join(lines)
+
 
