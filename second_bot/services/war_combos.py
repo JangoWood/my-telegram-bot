@@ -110,8 +110,13 @@ def update_combo_history(history: dict, text: str) -> None:
             }
 
 
-def format_combo_history(history: dict, turn: int) -> str:
-    """Формирует сообщение с накопительной историей комбинаций."""
+
+def format_combo_history(
+    history: dict,
+    turn: int,
+    player_clans: dict,
+) -> str:
+    """Формирует накопительную историю комбинаций."""
     lines = [f"⚔️ <b>Использованные приёмы — ход {turn}</b>"]
 
     teams = history.get("_teams", {})
@@ -129,25 +134,31 @@ def format_combo_history(history: dict, turn: int) -> str:
 
         for player in team["players"]:
             combos = history.get(player, {})
+            clan = player_clans.get(player, "")
+            clan_emoji = clan.split()[0] if clan else ""
 
             lines.append("")
-            lines.append(f"<b>{escape(player)}</b>")
-
-            if not combos:
-                lines.append("> Пока нет использованных приёмов")
-                continue
+            lines.append(
+                f"<b>{escape(clan_emoji + player)}</b>"
+            )
 
             for combo_name, details in combos.items():
                 cost = details["cost"]
                 used = details["used"]
                 maximum = details["maximum"]
 
-                description = (
-                    f"{escape(combo_name)} "
-                    f"{escape(cost)} "
-                    f"({used}/{maximum})"
-                ).strip()
+                parts = [
+                    escape(combo_name),
+                    escape(cost) if cost else "",
+                    f"({used}/{maximum})",
+                ]
+                description = " ".join(
+                    part for part in parts if part
+                )
 
-                lines.append(f"> {description}")
+                lines.append(
+                    f"<blockquote>{description}</blockquote>"
+                )
 
     return "\n".join(lines)
+

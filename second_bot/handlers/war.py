@@ -613,6 +613,7 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
     combo_output = format_combo_history(
         session["combo_history"],
         result.turn,
+        player_clans,
     )
 
     await update.message.reply_text(
