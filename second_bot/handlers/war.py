@@ -16,6 +16,10 @@ from services.war_od import (
     parse_player_clans,
     parse_war_sides,
 )
+from services.war_combos import (
+    update_combo_history,
+    format_combo_history,
+)
 from services.status_effects import STATUS_EFFECTS
 from services.status_manager import apply_status, tick_statuses
 import json
@@ -72,12 +76,13 @@ async def start_war(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "disabled_targets": {},
         "statuses": {},
         "player_classes": {},
+        "combo_history": {},
     }
 
     await update.message.reply_text(
         "⚔️ Учёт ОД запущен.\n\n"
         "Присылай сообщения с логами ходов.\n"
-        "Пока считаю только ОД: траты → начисления → остаток."
+        "Считаю ОД и веду историю использованных приёмов."
     )
 
 
@@ -197,6 +202,7 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # ---------------------------------------------------------
     if session["last_turn"] and result.turn <= session["last_turn"]:
         session["balances"] = {}
+        session["combo_history"] = {}
         session["pending_sequences"] = {}
         session["disabled_targets"] = {}
         session["statuses"] = {}
@@ -231,6 +237,8 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # Уменьшаем длительность старых статусов.
     tick_statuses(session["statuses"])
 
+    session.setdefault("combo_history", {})
+    update_combo_history(session["combo_history"], text)
 
     used_combos = parse_used_combos(text)
 
@@ -599,6 +607,16 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await update.message.reply_text(
         output,
+        parse_mode="HTML",
+    )
+
+    combo_output = format_combo_history(
+        session["combo_history"],
+        result.turn,
+    )
+
+    await update.message.reply_text(
+        combo_output,
         parse_mode="HTML",
     )
 
