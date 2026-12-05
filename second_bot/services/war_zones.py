@@ -59,7 +59,12 @@ def update_zone_history(history: dict, text: str, turn: int) -> None:
         recorded_this_turn.add(player)
 
 
-def format_zone_history(history: dict, turn: int) -> str:
+def format_zone_history(
+    history: dict,
+    turn: int,
+    player_clans: dict,
+) -> str:
+
     lines = [f"🎯 <b>Зоны ударов — ход {turn}</b>"]
 
     teams = history.get("_teams", {})
@@ -76,7 +81,13 @@ def format_zone_history(history: dict, turn: int) -> str:
 
         for player in team["players"]:
             zones = history.get(player, [])
-            lines.extend(["", f"<b>{escape(player)}</b>"])
+            clan = player_clans.get(player, "")
+            clan_emoji = clan.split()[0] if clan else ""
+
+            lines.extend([
+                "",
+                f"<b>{escape(clan_emoji + player)}</b>",
+            ])
 
             if zones:
                 lines.append(

@@ -635,6 +635,7 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
     zone_output = format_zone_history(
         session["zone_history"],
         result.turn,
+        player_clans,
     )
 
     await update.message.reply_text(
