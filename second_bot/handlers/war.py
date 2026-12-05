@@ -20,6 +20,10 @@ from services.war_combos import (
     update_combo_history,
     format_combo_history,
 )
+from services.war_zones import (
+    update_zone_history,
+    format_zone_history,
+)
 from services.status_effects import STATUS_EFFECTS
 from services.status_manager import apply_status, tick_statuses
 import json
@@ -77,6 +81,7 @@ async def start_war(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "statuses": {},
         "player_classes": {},
         "combo_history": {},
+        "zone_history": {}
     }
 
     await update.message.reply_text(
@@ -203,6 +208,7 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if session["last_turn"] and result.turn <= session["last_turn"]:
         session["balances"] = {}
         session["combo_history"] = {}
+        session["zone_history"] = {}
         session["pending_sequences"] = {}
         session["disabled_targets"] = {}
         session["statuses"] = {}
@@ -239,7 +245,12 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     session.setdefault("combo_history", {})
     update_combo_history(session["combo_history"], text)
-
+    session.setdefault("zone_history", {})
+    update_zone_history(
+        session["zone_history"],
+        text,
+        result.turn,
+    )
     used_combos = parse_used_combos(text)
 
     # Закрепляем класс по первому подходящему приёму игрока.
@@ -621,3 +632,12 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
         parse_mode="HTML",
     )
 
+    zone_output = format_zone_history(
+        session["zone_history"],
+        result.turn,
+    )
+
+    await update.message.reply_text(
+        zone_output,
+        parse_mode="HTML",
+    )
