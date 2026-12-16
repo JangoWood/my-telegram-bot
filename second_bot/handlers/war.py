@@ -34,7 +34,7 @@ war_sessions = {}
 
 # Топик супергруппы для дублирования боевых отчётов
 WAR_TOPIC_CHAT_ID = -1001234567890  # ID супергруппы
-WAR_TOPIC_THREAD_ID = 12345         # ID нужного топика
+WAR_TOPIC_THREAD_ID = None         # ID нужного топика
 
 COMBO_BASE_PATH = (
     Path(__file__).resolve().parent.parent / "combo_base.json"
@@ -653,10 +653,9 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "zones": zone_output,
     }
 
-    if WAR_TOPIC_CHAT_ID and WAR_TOPIC_THREAD_ID:
+    if WAR_TOPIC_CHAT_ID:
         topic_message = await context.bot.send_message(
             chat_id=WAR_TOPIC_CHAT_ID,
-            message_thread_id=WAR_TOPIC_THREAD_ID,
             text=output,
             parse_mode="HTML",
             reply_markup=get_war_keyboard(),
@@ -671,6 +670,7 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "combos": combo_output,
             "zones": zone_output,
         }
+
     # await update.message.reply_text(
     #     output,
     #     parse_mode="HTML",
