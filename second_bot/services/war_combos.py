@@ -136,42 +136,26 @@ def format_combo_history(
             f"<b>{team_name}: {escape(team['clan'])}</b>"
         )
 
-        for player in team["players"]:
+        for index, player in enumerate(team["players"]):
             combos = history.get(player, {})
-            clan = player_clans.get(player, "")
-            clan_emoji = clan.split()[0] if clan else ""
 
-            lines.append("")
-            lines.append(
-                f"<b>{escape(clan_emoji + player)}</b>"
-            )
+            if index == 0:
+                lines.append("")
+
+            lines.append(f"<b>{escape(player)}</b>")
 
             if not combos:
+                lines.append("> Пока нет использованных приёмов")
                 continue
 
-            combo_lines = []
-
             for combo_name, details in combos.items():
-                cost = details["cost"]
-                used = details["used"]
-                maximum = details["maximum"]
+                description = (
+                    f"{escape(combo_name)} "
+                    f"{escape(details['cost'])} "
+                    f"({details['used']}/{details['maximum']})"
+                ).strip()
 
-                parts = [
-                    escape(combo_name),
-                    escape(cost) if cost else "",
-                    f"({used}/{maximum})",
-                ]
-
-                combo_lines.append(
-                    " ".join(part for part in parts if part)
-                )
-
-            lines.append(
-                "<blockquote expandable>"
-                + "\n".join(combo_lines)
-                + "</blockquote>"
-            )
-
+                lines.append(f"> {description}")
     return "\n".join(lines)
 
 
