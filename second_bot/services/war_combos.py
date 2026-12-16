@@ -113,8 +113,6 @@ def update_combo_history(history: dict, text: str) -> None:
             }
 
 
-
-
 def format_combo_history(
     history: dict,
     turn: int,
@@ -122,40 +120,42 @@ def format_combo_history(
 ) -> str:
     """Формирует накопительную историю комбинаций."""
     lines = [f"⚔️ <b>Использованные приёмы — ход {turn}</b>"]
-
     teams = history.get("_teams", {})
 
     for team_name in ("🔵 Защитники", "🔴 Нападающие"):
         team = teams.get(team_name)
-
         if not team:
             continue
 
         lines.append("")
-        lines.append(
-            f"<b>{team_name}: {escape(team['clan'])}</b>"
-        )
+        lines.append(f"<b>{team_name}: {escape(team['clan'])}</b>")
 
         for index, player in enumerate(team["players"]):
-            combos = history.get(player, {})
-
             if index == 0:
                 lines.append("")
 
-            lines.append(f"<b>{escape(player)}</b>")
+            clan_emoji = player_clans.get(player, "")
+            lines.append(
+                f"<b>{clan_emoji} {escape(player)}</b>"
+            )
 
+            combos = history.get(player, {})
             if not combos:
-                lines.append("> Пока нет использованных приёмов")
-                continue
+                quote = "Пока нет использованных приёмов"
+            else:
+                quote = "\n".join(
+                    (
+                        f"{escape(name)} "
+                        f"{escape(details['cost'])} "
+                        f"({details['used']}/{details['maximum']})"
+                    ).strip()
+                    for name, details in combos.items()
+                )
 
-            for combo_name, details in combos.items():
-                description = (
-                    f"{escape(combo_name)} "
-                    f"{escape(details['cost'])} "
-                    f"({details['used']}/{details['maximum']})"
-                ).strip()
+            lines.append(
+                f"<blockquote expandable>{quote}</blockquote>"
+            )
 
-                lines.append(f"> {description}")
     return "\n".join(lines)
 
 
