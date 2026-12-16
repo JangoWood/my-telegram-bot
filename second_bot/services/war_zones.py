@@ -79,15 +79,17 @@ def format_zone_history(
             f"<b>{team_name}: {escape(team['clan'])}</b>",
         ])
 
-        for player in team["players"]:
+        for index, player in enumerate(team["players"]):
             zones = history.get(player, [])
             clan = player_clans.get(player, "")
             clan_emoji = clan.split()[0] if clan else ""
 
-            lines.extend([
-                "",
-                f"<b>{escape(clan_emoji + player)}</b>",
-            ])
+            if index == 0:
+                lines.append("")
+
+            lines.append(
+                f"<b>{escape(clan_emoji + player)}</b>"
+            )
 
             if zones:
                 lines.append(
