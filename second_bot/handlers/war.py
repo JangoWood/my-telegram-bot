@@ -28,6 +28,7 @@ from services.status_effects import STATUS_EFFECTS
 from services.status_manager import apply_status, tick_statuses
 import json
 from pathlib import Path
+from utils.war_keyboard import get_war_keyboard
 
 war_sessions = {}
 
@@ -616,20 +617,11 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
             output,
         )
 
-    await update.message.reply_text(
-        output,
-        parse_mode="HTML",
-    )
 
     combo_output = format_combo_history(
         session["combo_history"],
         result.turn,
         player_clans,
-    )
-
-    await update.message.reply_text(
-        combo_output,
-        parse_mode="HTML",
     )
 
     zone_output = format_zone_history(
@@ -638,7 +630,49 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
         player_clans,
     )
 
-    await update.message.reply_text(
-        zone_output,
+    sent_message = await update.message.reply_text(
+        output,
         parse_mode="HTML",
+        reply_markup=get_war_keyboard(),
     )
+
+    reports = context.application.bot_data.setdefault(
+        "war_reports", {}
+    )
+
+    report_key = (
+        f"{sent_message.chat_id}:{sent_message.message_id}"
+    )
+
+    reports[report_key] = {
+        "main": output,
+        "combos": combo_output,
+        "zones": zone_output,
+    }
+
+    # await update.message.reply_text(
+    #     output,
+    #     parse_mode="HTML",
+    # )
+    #
+    # combo_output = format_combo_history(
+    #     session["combo_history"],
+    #     result.turn,
+    #     player_clans,
+    # )
+    #
+    # await update.message.reply_text(
+    #     combo_output,
+    #     parse_mode="HTML",
+    # )
+    #
+    # zone_output = format_zone_history(
+    #     session["zone_history"],
+    #     result.turn,
+    #     player_clans,
+    # )
+    #
+    # await update.message.reply_text(
+    #     zone_output,
+    #     parse_mode="HTML",
+    # )

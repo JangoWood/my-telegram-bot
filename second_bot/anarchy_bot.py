@@ -46,6 +46,7 @@ from handlers.button_callback import button_callback
 from handlers.inline_search import inline_query
 from handlers.war import start_war, stop_war, war_log
 from handlers.combo import getcombo_handler
+from services.war_menu import war_menu_callback
 
 # ==================== ЗАГРУЗКА БАЗЫ КРАФТА ====================
 
@@ -92,7 +93,7 @@ def main():
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_nickname))
 
     # Callback обработчики: сначала специфичный, потом общий
-
+    app.add_handler(CallbackQueryHandler(war_menu_callback,pattern=r"^war:",))
     app.add_handler(CallbackQueryHandler(clan_callback, pattern="^clan_"))
     app.add_handler(CallbackQueryHandler(calculator_callback, pattern="^calc_"))
     app.add_handler(CallbackQueryHandler(craft_callback, pattern="^craft_"))  #
