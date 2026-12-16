@@ -134,7 +134,7 @@ def format_combo_history(
             if index == 0:
                 lines.append("")
 
-            clan_emoji = player_clans.get(player, "")
+            clan_emoji = team["clan"].split(maxsplit=1)[0]
             lines.append(
                 f"<b>{clan_emoji} {escape(player)}</b>"
             )
