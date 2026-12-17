@@ -33,7 +33,7 @@ from utils.war_keyboard import get_war_keyboard
 war_sessions = {}
 
 # Топик супергруппы для дублирования боевых отчётов
-WAR_TOPIC_CHAT_ID = -1003273153064  # ID супергруппы
+WAR_TOPIC_CHAT_ID = None #-1003273153064  # ID супергруппы
 WAR_TOPIC_THREAD_ID = None         # ID нужного топика
 
 COMBO_BASE_PATH = (
@@ -633,8 +633,16 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
         player_clans,
     )
 
+    actions_output = (
+        f"⚠️ <b>Действия — ход {result.turn}</b>\n\n"
+        + "\n".join(warning for _, warning in warnings)
+        if warnings else ""
+    )
+
+    default_output = actions_output or output
+
     sent_message = await update.message.reply_text(
-        output,
+        default_output,
         parse_mode="HTML",
         reply_markup=get_war_keyboard(),
     )
@@ -651,12 +659,13 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "main": output,
         "combos": combo_output,
         "zones": zone_output,
+        "actions": actions_output,
     }
 
     if WAR_TOPIC_CHAT_ID:
         topic_message = await context.bot.send_message(
             chat_id=WAR_TOPIC_CHAT_ID,
-            text=output,
+            text=default_output,
             parse_mode="HTML",
             reply_markup=get_war_keyboard(),
         )
@@ -669,6 +678,7 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "main": output,
             "combos": combo_output,
             "zones": zone_output,
+            "actions": actions_output,
         }
 
     # await update.message.reply_text(

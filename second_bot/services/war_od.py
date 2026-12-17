@@ -371,12 +371,12 @@ def format_turn(
     status_lines = status_lines or {}
 
     # Предупреждения группируем по игроку.
-    warnings_by_player = {}
+    #warnings_by_player = {}
 
-    for player, warning_text in warnings:
-        warnings_by_player.setdefault(player, []).append(
-            warning_text
-        )
+    #for player, warning_text in warnings:
+    #    warnings_by_player.setdefault(player, []).append(
+    #        warning_text
+    #    )
 
     defenders = []
     attackers = []
@@ -439,8 +439,8 @@ def format_turn(
                 lines.append(f"[{status_line}]")
 
             # Предупреждения сразу после игрока
-            for warning in warnings_by_player.get(name, []):
-                lines.append(warning)
+            #for warning in warnings_by_player.get(name, []):
+            #    lines.append(warning)
 
         lines.append("")
 
