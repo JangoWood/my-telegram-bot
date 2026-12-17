@@ -633,13 +633,15 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
         player_clans,
     )
 
-    actions_output = (
-        f"⚠️ <b>Действия — ход {result.turn}</b>\n\n"
-        + "\n".join(warning for _, warning in warnings)
-        if warnings else ""
-    )
+    if warnings:
+        actions_output = (
+                f"⚠️ <b>Действия — ход {result.turn}</b>\n\n"
+                + "\n".join(warning for _, warning in warnings)
+        )
+    else:
+        actions_output = f"⚔️ Ход {result.turn}"
 
-    default_output = actions_output or output
+    default_output = actions_output
 
     sent_message = await update.message.reply_text(
         default_output,
