@@ -33,7 +33,7 @@ from utils.war_keyboard import get_war_keyboard
 war_sessions = {}
 
 # Топик супергруппы для дублирования боевых отчётов
-WAR_TOPIC_CHAT_ID = None #-1003273153064  # ID супергруппы
+WAR_TOPIC_CHAT_ID = -1003273153064  # ID супергруппы
 WAR_TOPIC_THREAD_ID = None         # ID нужного топика
 
 COMBO_BASE_PATH = (
