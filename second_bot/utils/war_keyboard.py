@@ -9,5 +9,6 @@ def get_war_keyboard():
             InlineKeyboardButton("⚠️", callback_data="war:actions"),
             InlineKeyboardButton("📜", callback_data="war:combos"),
             InlineKeyboardButton("🎯", callback_data="war:zones"),
+            InlineKeyboardButton("🛡️", callback_data="war:outcomes"),
         ]
     ])

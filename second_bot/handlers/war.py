@@ -24,6 +24,10 @@ from services.war_zones import (
     update_zone_history,
     format_zone_history,
 )
+from services.war_outcomes import (
+    update_outcome_history,
+    format_outcome_history,
+)
 from services.status_effects import STATUS_EFFECTS
 from services.status_manager import apply_status, tick_statuses
 import json
@@ -85,7 +89,8 @@ async def start_war(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "statuses": {},
         "player_classes": {},
         "combo_history": {},
-        "zone_history": {}
+        "zone_history": {},
+        "outcome_history": {}
     }
 
     await update.message.reply_text(
@@ -213,6 +218,7 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
         session["balances"] = {}
         session["combo_history"] = {}
         session["zone_history"] = {}
+        session["outcome_history"] = {}
         session["pending_sequences"] = {}
         session["disabled_targets"] = {}
         session["statuses"] = {}
@@ -254,6 +260,11 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
         session["zone_history"],
         text,
         result.turn,
+    )
+    session.setdefault("outcome_history", {})
+    update_outcome_history(
+        session["outcome_history"],
+        text,
     )
     used_combos = parse_used_combos(text)
 
@@ -633,6 +644,12 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
         player_clans,
     )
 
+    outcome_output = format_outcome_history(
+        session["outcome_history"],
+        result.turn,
+        player_clans,
+    )
+
     if warnings:
         actions_output = (
                 f"⚠️ <b>Действия — ход {result.turn}</b>\n\n"
@@ -661,6 +678,7 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "main": output,
         "combos": combo_output,
         "zones": zone_output,
+        "outcomes": outcome_output,
         "actions": actions_output,
     }
 
@@ -680,6 +698,7 @@ async def war_log(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "main": output,
             "combos": combo_output,
             "zones": zone_output,
+            "outcomes": outcome_output,
             "actions": actions_output,
         }
 
