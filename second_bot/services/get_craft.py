@@ -61,22 +61,34 @@ def build_get_card_text(item):
 
 
 def find_craft_item_by_id(item_id, craft_base):
-    """Находит карточку крафта по уникальному id, не меняя структуру craft_base."""
+    """Находит полноценную карточку, пропуская вложенные требования."""
     target = str(item_id)
 
     def walk(value):
         if isinstance(value, dict):
-            if str(value.get('id')) == target and value.get('title'):
+            if (
+                str(value.get('id')) == target
+                and value.get('title')
+                and any(key in value for key in (
+                    'craft_block', 'resources_block', 'energy'
+                ))
+            ):
                 return value
-            for child in value.values():
+
+            for key, child in value.items():
+                if key == 'requirements':
+                    continue
+
                 found = walk(child)
                 if found:
                     return found
+
         elif isinstance(value, list):
             for child in value:
                 found = walk(child)
                 if found:
                     return found
+
         return None
 
     return walk(craft_base)
