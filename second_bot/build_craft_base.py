@@ -926,7 +926,7 @@ def build_base():
                     set_data = sets_by_id.get(set_id)
 
                     class_out['groups'] = [{
-                        'name': 'Обычная экипировка',
+                        'name': 'Редкая',
                         'items': items_out,
                         'subgroups': []
                     }]
@@ -934,11 +934,8 @@ def build_base():
                     if set_data:
                         class_out['groups'].append({
                             'name': '🔥 Перековка',
-                            'items': [],
-                            'subgroups': [{
-                                'name': set_data['name'].split(' - ', 1)[-1],
-                                'items': set_data['items']
-                            }]
+                            'items': set_data['items'],
+                            'subgroups': []
                         })
                 else:
                     class_out['items'] = items_out
