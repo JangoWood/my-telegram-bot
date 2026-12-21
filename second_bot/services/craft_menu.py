@@ -20,12 +20,10 @@ def get_class_by_idx(grade_idx, class_idx, craft_base):
 
 
 def count_grade_items(grade):
-    """Количество рецептов/предметов в грейде."""
+    """Количество рецептов/предметов в грейде, включая вложенные группы."""
     total = len(grade.get('items', []))
     for cls in grade.get('classes', []):
-        total += len(cls.get('items', []))
-        for group in cls.get('groups', []):
-            total += len(group.get('items', []))
+        total += count_class_items(cls)
     return total
 
 

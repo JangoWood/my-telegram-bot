@@ -572,7 +572,8 @@ async def handle_craft_callback(update: Update, context: ContextTypes.DEFAULT_TY
         text = f"<b>{item['title']}</b>\n\n"
 
         if item.get('craft_block'):
-            text += "<b>Ресурсы для крафта:</b>\n"
+            craft_label = item.get('craft_label', 'Ресурсы для крафта:')
+            text += f"<b>{craft_label}</b>\n"
             text += item['craft_block'] + "\n\n"
 
         if item.get('resources_block'):

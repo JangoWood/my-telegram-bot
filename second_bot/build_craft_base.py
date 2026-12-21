@@ -132,6 +132,8 @@ def is_class_menu(entities):
 
     if first_bold.startswith('🎒'):
         return None
+    if first_bold.startswith('🔥 Перековка'):
+        return None
     if first_bold.startswith('⚒️') or first_bold.startswith('🥨') or first_bold.startswith('♻️'):
         return None
     if first_bold.startswith('🌀'):
@@ -620,6 +622,171 @@ def collect_alchemy(messages_dict):
 
     return result
 
+# ==================== ПЕРЕКОВКА ====================
+
+REFORGING_MATERIALS_MENU_ID = 562
+REFORGING_SETS_MENU_ID = 561
+
+
+def collect_reforging_materials(messages_dict):
+    """Собирает материалы перековки [IV+]."""
+    menu = messages_dict.get(REFORGING_MATERIALS_MENU_ID)
+    if not menu:
+        print("  ⚠️ Не найдено меню материалов перековки")
+        return []
+
+    materials = []
+    for ent in menu.get('text_entities', []):
+        if not is_item_link(ent):
+            continue
+
+        item_id = extract_message_id_from_url(ent.get('href', ''))
+        if not item_id:
+            continue
+
+        item = build_item_output(item_id, messages_dict)
+        if item:
+            materials.append(item)
+
+    return materials
+
+
+def build_reforging_equipment(item_id, messages_dict):
+    """Собирает карточку предмета, который перековывается в эпик."""
+    msg = messages_dict.get(item_id)
+    if not msg:
+        return None
+
+    entities = msg.get('text_entities', [])
+    title = extract_bold_first(entities)
+    if not title:
+        return None
+
+    requirements = []
+    requirement_lines = []
+    resources_block = ''
+    energy = None
+    in_requirements = False
+
+    for ent in entities:
+        if not isinstance(ent, dict):
+            continue
+
+        ent_type = ent.get('type')
+        text = ent.get('text', '')
+
+        if ent_type == 'bold' and text.strip().startswith('Требуется для перековки'):
+            in_requirements = True
+            continue
+
+        if ent_type == 'bold' and 'Все необходимые ресурсы' in text:
+            in_requirements = False
+            continue
+
+        if in_requirements:
+            clean_text = text.strip()
+            if ent_type == 'text_link':
+                href = ent.get('href', '')
+                linked_id = extract_message_id_from_url(href)
+                requirements.append({
+                    'id': linked_id,
+                    'title': clean_text,
+                    'url': href,
+                })
+                if clean_text:
+                    requirement_lines.append(clean_text)
+            elif ent_type == 'plain' and clean_text:
+                requirement_lines.append(clean_text)
+
+        if ent_type == 'blockquote':
+            resources_block = text.strip()
+
+        if ent_type == 'bold' and '🔋' in text:
+            energy = text.strip()
+
+    return {
+        'id': item_id,
+        'title': title,
+        'craft_label': 'Требуется для перековки:',
+        'craft_block': '\n'.join(requirement_lines),
+        'requirements': requirements,
+        'resources_block': resources_block,
+        'energy': energy,
+    }
+
+
+def collect_reforging_sets(messages_dict):
+    """Собирает шесть эпических сетов и сводки ресурсов."""
+    menu = messages_dict.get(REFORGING_SETS_MENU_ID)
+    if not menu:
+        print("  ⚠️ Не найдено меню перековки")
+        return []
+
+    sets = []
+
+    for ent in menu.get('text_entities', []):
+        if not is_item_link(ent):
+            continue
+
+        set_id = extract_message_id_from_url(ent.get('href', ''))
+        if not set_id:
+            continue
+
+        if set_id not in (569, 570, 571, 572, 573, 574):
+            continue
+
+        set_msg = messages_dict.get(set_id)
+        if not set_msg:
+            continue
+
+        set_title = extract_bold_first(set_msg.get('text_entities', []))
+        items = []
+        summary = ''
+
+        for set_ent in set_msg.get('text_entities', []):
+            if not isinstance(set_ent, dict):
+                continue
+
+            if (
+                is_item_link(set_ent)
+                and 'Все необходимые ресурсы' not in set_ent.get('text', '')
+            ):
+                item_id = extract_message_id_from_url(set_ent.get('href', ''))
+                if item_id:
+                    item = build_reforging_equipment(item_id, messages_dict)
+                    if item:
+                        items.append(item)
+
+            if set_ent.get('type') == 'text_link':
+                link_title = set_ent.get('text', '')
+                if 'Все необходимые ресурсы' in link_title:
+                    summary_id = extract_message_id_from_url(
+                        set_ent.get('href', '')
+                    )
+                    summary_msg = messages_dict.get(summary_id)
+                    if summary_msg:
+                        for summary_ent in summary_msg.get('text_entities', []):
+                            if isinstance(summary_ent, dict) and summary_ent.get('type') == 'blockquote':
+                                summary = summary_ent.get('text', '').strip()
+                                break
+
+        sets.append({
+            'id': set_id,
+            'name': set_title or ent.get('text', '').strip(),
+            'items': items,
+            'resources_block': summary,
+        })
+
+    return sets
+
+
+def collect_reforging(messages_dict):
+    """Собирает материалы и эпические сеты перековки."""
+    return {
+        'materials': collect_reforging_materials(messages_dict),
+        'sets': collect_reforging_sets(messages_dict),
+    }
+
 # ==================== ОСНОВНАЯ ЛОГИКА ====================
 
 def build_base():
@@ -693,8 +860,19 @@ def build_base():
             else:
                 print(f"    📁 Класс: {class_info['name']} ({len(class_info['flat_items'])} предметов)")
 
-    # Шаг 3: собираем предметы
+    # Шаг 3: собираем предметы и перековку
     result = {'grades': []}
+
+    reforging_sets = collect_reforging_sets(messages_dict)
+    reforging_map = {
+        'Гладиатор': 569,
+        'Инквизитор': 570,
+        'Следопыт': 571,
+        'Страж': 572,
+        'Убийца': 573,
+        'Целитель': 574,
+    }
+    sets_by_id = {s['id']: s for s in reforging_sets}
 
     for grade_name, grade_data in grade_menus.items():
         grade_out = {'name': grade_name, 'classes': []}
@@ -705,7 +883,11 @@ def build_base():
             if class_info['has_groups']:
                 groups_out = []
                 for group in class_info['groups']:
-                    group_out = {'name': group['name'], 'items': [], 'subgroups': []}
+                    group_out = {
+                        'name': group['name'],
+                        'items': [],
+                        'subgroups': []
+                    }
 
                     for item in group['items']:
                         item_full = build_item_output(item['id'], messages_dict)
@@ -713,7 +895,10 @@ def build_base():
                             group_out['items'].append(item_full)
 
                     for subgroup in group.get('subgroups', []):
-                        subgroup_out = {'name': subgroup['name'], 'items': []}
+                        subgroup_out = {
+                            'name': subgroup['name'],
+                            'items': []
+                        }
                         for item in subgroup['items']:
                             item_full = build_item_output(item['id'], messages_dict)
                             if item_full:
@@ -723,13 +908,40 @@ def build_base():
                     groups_out.append(group_out)
 
                 class_out['groups'] = groups_out
+
             else:
                 items_out = []
                 for item in class_info['flat_items']:
                     item_full = build_item_output(item['id'], messages_dict)
                     if item_full:
                         items_out.append(item_full)
-                class_out['items'] = items_out
+
+                if grade_name == 'IV+':
+                    class_name = next(
+                        (name for name in reforging_map
+                         if name in class_info['name']),
+                        None
+                    )
+                    set_id = reforging_map.get(class_name)
+                    set_data = sets_by_id.get(set_id)
+
+                    class_out['groups'] = [{
+                        'name': 'Обычная экипировка',
+                        'items': items_out,
+                        'subgroups': []
+                    }]
+
+                    if set_data:
+                        class_out['groups'].append({
+                            'name': '🔥 Перековка',
+                            'items': [],
+                            'subgroups': [{
+                                'name': set_data['name'].split(' - ', 1)[-1],
+                                'items': set_data['items']
+                            }]
+                        })
+                else:
+                    class_out['items'] = items_out
 
             grade_out['classes'].append(class_out)
 
@@ -754,12 +966,27 @@ def build_base():
     print()
     print("🧪 Собираем алхимию...")
     result['alchemy'] = collect_alchemy(messages_dict)
+    # Материалы перековки относятся к ресурсам алхимии IV+
+    for item in collect_reforging_materials(messages_dict):
+        item['subcategory'] = 'Алхимия [IV+]'
+        result['alchemy']['Ресурсы'].append(item)
     for category in ALCHEMY_CATEGORIES:
         print(f"  🧪 {category}: {len(result['alchemy'][category])} предметов")
+
+    reforging_materials_count = sum(
+        1
+        for item in result['alchemy']['Ресурсы']
+        if item.get('id') in {563, 564, 565, 566, 567, 568}
+    )
+
+    print(f"  🔥 Материалы перековки: {reforging_materials_count}")
 
     # Сохраняем
     with open(OUTPUT_FILE, 'w', encoding='utf-8') as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
+    print(f"📁 Файл сохранён: {OUTPUT_FILE.resolve()}")
+    print(f"📦 Размер: {OUTPUT_FILE.stat().st_size} байт")
+    print(f"🧩 Разделы: {list(result.keys())}")
 
     # Итоги
     print()

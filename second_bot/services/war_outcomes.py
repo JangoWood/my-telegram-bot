@@ -94,7 +94,7 @@ def format_outcome_history(
         for player in team["players"]:
             outcomes = history.get(player, [])
 
-            lines.append("")
+            #lines.append("")
             lines.append(
                 f"<b>{escape(clan_emoji + player)}</b>"
             )
